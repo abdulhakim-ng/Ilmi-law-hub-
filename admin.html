@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ILMI & LAW HUB Admin</title>
+<meta name="claude:search" content="Admin dashboard interface for the ILMI & LAW HUB education platform, phase 1 preview. Dark green, gold and cream design for Android phones, with an overview and sections for students, books, courses, orders, content, settings and reports. No data is connected yet.">
+<style>
+:root{--bg:#faf7ef;--surface:#fff;--ink:#14261f;--muted:#5b6b63;--line:#e4dfcf;--brand:#0b4a38;--brand2:#06291f;--gold:#c8932c;--gold2:#e6c26a;--soft:#f1ece0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08170f;--surface:#0f2a20;--ink:#eef3ee;--muted:#9db3a7;--line:#1e4333;--soft:#143427;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#08170f;--surface:#0f2a20;--ink:#eef3ee;--muted:#9db3a7;--line:#1e4333;--soft:#143427;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,'Times New Roman',serif;padding-bottom:78px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand2)}
+h1,h2,h3{font-family:Georgia,serif;margin:0;line-height:1.2}
+button{font:inherit;cursor:pointer}
+.sr{position:absolute;left:-9999px}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,var(--brand2),var(--brand))}
+.lcard{width:100%;max-width:400px;background:var(--surface);border-radius:18px;padding:26px 22px;border-top:4px solid var(--gold);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.mark{flex:none;width:48px;height:48px;border-radius:50%;background:var(--brand);color:var(--gold2);display:grid;place-items:center;font-size:24px;border:2px solid var(--gold)}
+.logo b{display:block;font-size:1.15rem;color:var(--brand)}.logo small{color:var(--muted)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo b{color:var(--gold2)}}
+label{display:block;font-size:14px;margin:12px 0 4px;color:var(--muted)}
+input{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:disabled{opacity:.6}
+.btn{display:block;width:100%;padding:13px;border-radius:10px;border:0;background:var(--brand);color:#fff;font-weight:700;margin-top:16px}
+.btn.gold{background:var(--gold);color:#201505}.btn.soft{background:transparent;border:1.5px solid var(--gold);color:var(--ink)}
+.btn[aria-disabled="true"]{opacity:.55}
+.note{font-size:13px;color:var(--muted);background:var(--soft);border-left:3px solid var(--gold);padding:10px 12px;border-radius:6px;margin:14px 0 0}
+/* app shell */
+#app{display:none}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--brand2);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:3px solid var(--gold)}
+header h1{font-size:1.1rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:transparent;border:1.5px solid rgba(255,255,255,.35);color:#fff;width:42px;height:42px;border-radius:10px;font-size:20px}
+.av{width:38px;height:38px;border-radius:50%;background:var(--gold);color:#201505;display:grid;place-items:center;font-weight:700}
+main{padding:16px;max-width:900px;margin:0 auto}
+.phase{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--gold);color:#201505;font-weight:700;vertical-align:middle}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.ph .mark{width:44px;height:44px;font-size:22px}
+.sub{color:var(--muted);margin:2px 0 16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:1.8rem;color:var(--brand)}.stat span{font-size:14px;color:var(--muted)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .stat b{color:var(--gold2)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h2{font-size:1.1rem;margin-bottom:10px;color:var(--brand)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .card h2{color:var(--gold2)}}
+.empty{text-align:center;color:var(--muted);padding:18px 8px}.empty .big{font-size:32px}
+.tools{display:flex;gap:10px;flex-wrap:wrap}.tools input{flex:1 1 180px}.tools .btn{width:auto;margin:0;padding:12px 18px}
+ul.feat{list-style:none;margin:0;padding:0}
+ul.feat li{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+ul.feat li:last-child{border:0}
+ul.feat button{margin-left:auto;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:13px}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+/* nav */
+#drawer{position:fixed;inset:0;z-index:40;display:none}
+#drawer.open{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+nav.side{position:absolute;left:0;top:0;bottom:0;width:min(82vw,320px);background:var(--brand2);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;border-right:3px solid var(--gold)}
+nav.side .logo b{color:var(--gold2)}nav.side .logo small{color:#b9cfc4}
+nav.side a,.bar a{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;padding:12px;border-radius:10px;margin:2px 0}
+nav.side a.on{background:rgba(230,194,106,.18);color:var(--gold2)}
+nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--brand2);border-top:3px solid var(--gold);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+.bar a{flex:1;flex-direction:column;gap:2px;font-size:12px;color:#c9dacf;padding:6px 2px;text-align:center}
+.bar a.on{color:var(--gold2)}.bar a span{font-size:20px}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:60;background:var(--brand2);color:#fff;border:1px solid var(--gold);padding:10px 16px;border-radius:10px;max-width:90vw;font-size:14px;display:none;text-align:center}
+@media(min-width:900px){body{padding-left:300px;padding-bottom:0}header{margin-left:-300px;padding-left:314px}.bar,.ib.m{display:none}
+#drawer{display:block;pointer-events:none;inset:0 auto 0 0;width:300px}.scrim{display:none}nav.side{width:300px;pointer-events:auto;transform:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="lcard">
+    <div class="logo"><span class="mark" aria-hidden="true">☪</span><div><b>ILMI & LAW HUB</b><small>Admin Dashboard</small></div></div>
+    <label for="em">Email address</label><input id="em" type="email" placeholder="admin@example.com" autocomplete="username">
+    <label for="pw">Password</label><input id="pw" type="password" placeholder="••••••••" autocomplete="current-password">
+    <button class="btn" id="signin">Sign in</button><p class="note" id="lerr" style="display:none;border-left-color:#b3261e"></p>
+    <p class="note">Sign in with your administrator account. Only accounts approved as administrators can open the dashboard.</p>
+    <button class="btn gold" id="enter">Open dashboard preview</button>
+  </div>
+</section>
+
+<div id="app">
+  <header>
+    <button class="ib m" id="menu" aria-label="Open menu">☰</button>
+    <h1 id="title">Overview</h1>
+    <span class="av" title="Administrator">A</span>
+  </header>
+  <main id="view"></main>
+
+  <div id="drawer"><div class="scrim" id="scrim"></div>
+    <nav class="side" id="side" aria-label="Main menu">
+      <div class="logo"><span class="mark" aria-hidden="true">☪</span><div><b>ILMI & LAW HUB</b><small>Admin Dashboard</small></div></div>
+      <div id="links"></div>
+      <hr>
+      <a href="#" id="out"><span>⎋</span> Exit preview</a>
+    </nav>
+  </div>
+
+  <nav class="bar" id="bar" aria-label="Quick navigation"></nav>
+  <div id="toast" role="status"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var SECTIONS = [
+    { id: 'overview', t: 'Overview', i: '▦', ph: 1, d: 'A quick look at your platform.' },
+    { id: 'students', t: 'Students', i: '☺', ph: 2, d: 'Everyone who registered on your website.', add: 'Add student',
+      f: ['View registered students', 'View student profiles', 'Search students', 'Activate or deactivate accounts', 'Manage student enrollments'] },
+    { id: 'books', t: 'Books', i: '▤', ph: 3, d: 'Your library of books.', add: 'Add book',
+      f: ['Add new books', 'Upload book covers', 'Add book descriptions', 'Set book prices', 'Edit and delete books', 'Manage book availability'] },
+    { id: 'courses', t: 'Courses', i: '✎', ph: 3, d: 'Courses and learning materials.', add: 'Create course',
+      f: ['Create new courses', 'Upload course thumbnails', 'Add course descriptions', 'Set course prices', 'Upload learning materials', 'Edit and manage courses'] },
+    { id: 'orders', t: 'Orders', i: '₦', ph: 4, d: 'Book orders, course registrations and payments.',
+      f: ['View book orders', 'View course registrations', 'Check payment status', 'Update order status', 'Keep transaction records'] },
+    { id: 'content', t: 'Content', i: '✦', ph: 5, d: 'What visitors see on your homepage.', add: 'New announcement',
+      f: ['Edit homepage content', 'Manage featured books', 'Manage featured courses', 'Update announcements', 'Manage testimonials'] },
+    { id: 'settings', t: 'Settings', i: '⚙', ph: 5, d: 'Website, profile and security.',
+      f: ['Website information', 'Admin profile', 'Change password', 'Contact information', 'Social media links'] },
+    { id: 'reports', t: 'Reports', i: '▥', ph: 5, d: 'Numbers that help you grow.',
+      f: ['Total orders', 'Total course enrollments', 'Revenue reports', 'Monthly activity summaries'] }
+  ];
+  var BAR = ['overview', 'students', 'books', 'orders'];
+  var $ = function (id) { return document.getElementById(id); };
+  var drawer = $('drawer'), toastT;
+
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 2600); }
+  function soon(ph, what) { toast(what + ' will work in Phase ' + ph + ', once the database is connected.'); }
+  function sec(id) { return SECTIONS.filter(function (s) { return s.id === id; })[0] || SECTIONS[0]; }
+
+  function buildNav() {
+    $('links').innerHTML = SECTIONS.map(function (s) { return '<a href="#' + s.id + '" data-id="' + s.id + '"><span>' + s.i + '</span> ' + s.t + '</a>'; }).join('');
+    $('bar').innerHTML = BAR.map(function (id) { var s = sec(id); return '<a href="#' + id + '" data-id="' + id + '"><span>' + s.i + '</span>' + s.t + '</a>'; }).join('') + '<a href="#" id="more"><span>☰</span>More</a>';
+    $('more').onclick = function (e) { e.preventDefault(); drawer.classList.add('open'); };
+  }
+  function mark(id) {
+    [].forEach.call(document.querySelectorAll('[data-id]'), function (a) { a.classList.toggle('on', a.getAttribute('data-id') === id); });
+  }
+
+  function overview() {
+    var cards = [['Registered students', 'students'], ['Books', 'books'], ['Courses', 'courses'], ['Enrollments', 'students']];
+    return '<p class="sub">Welcome. Your numbers appear here as soon as real data is connected.</p>' +
+      '<div class="stats">' + cards.map(function (c) { return '<div class="stat"><b>—</b><span>' + c[0] + '</span></div>'; }).join('') + '</div>' +
+      '<div class="card"><h2>Recent activities</h2><div class="empty" id="recent"><div class="big">🕊</div>No activity yet.<br>New registrations, orders and enrollments will be listed here.</div></div>' +
+      '<div class="card"><h2>Build progress</h2><ul class="feat">' +
+      [['Phase 1', 'Interface and navigation', 'Ready'], ['Phase 2', 'Secure login and students', 'Ready'], ['Phase 3', 'Books and courses', 'Next'], ['Phase 4', 'Orders and payment status', 'Planned'], ['Phase 5', 'Content, settings and reports', 'Planned']]
+        .map(function (p) { return '<li><span class="dot"></span><span><b>' + p[0] + '</b> · ' + p[1] + '</span><span class="phase" style="margin-left:auto">' + p[2] + '</span></li>'; }).join('') + '</ul></div>';
+  }
+
+  function page(s) {
+    var tools = s.add ? '<div class="tools"><input type="search" placeholder="Search ' + s.t.toLowerCase() + '" aria-label="Search ' + s.t + '" data-soon="Search"><button class="btn" data-soon="' + s.add + '">+ ' + s.add + '</button></div>' : '';
+    return '<div class="ph"><span class="mark" aria-hidden="true">' + s.i + '</span><div><h2>' + s.t + '</h2><span class="phase">Phase ' + s.ph + '</span></div></div><p class="sub">' + s.d + '</p>' + tools +
+      '<div class="card"><div class="empty"><div class="big">' + s.i + '</div>Nothing here yet.<br>This section fills with your real data when Phase ' + s.ph + ' is connected.</div></div>' +
+      '<div class="card"><h2>What you will be able to do</h2><ul class="feat">' +
+      s.f.map(function (x) { return '<li><span class="dot"></span><span>' + x + '</span><button data-soon="' + x + '">Phase ' + s.ph + '</button></li>'; }).join('') + '</ul></div>';
+  }
+
+  function render() {
+    var id = (location.hash || '#overview').slice(1), s = sec(id);
+    $('title').textContent = s.t;
+    $('view').innerHTML = s.id === 'overview' ? overview() : page(s);
+    [].forEach.call($('view').querySelectorAll('[data-soon]'), function (el) {
+      el.addEventListener('click', function () { soon(s.ph, el.getAttribute('data-soon')); });
+      el.addEventListener('focus', function () { if (el.tagName === 'INPUT') soon(s.ph, el.getAttribute('data-soon')); });
+    });
+    mark(s.id); drawer.classList.remove('open'); scrollTo(0, 0);
+    if (sb) { if (s.id === 'students') studentsLive(); else if (s.id === 'overview') overviewLive(); }
+  }
+
+  var CFG = window.ILMI_CONFIG || {}, sb = null;
+  if (window.supabase && CFG.url && CFG.anonKey && CFG.url.indexOf('YOUR-') !== 0) { sb = window.supabase.createClient(CFG.url, CFG.anonKey); $('enter').style.display = 'none'; }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function lerr(t) { var e = $('lerr'); e.textContent = t; e.style.display = 'block'; }
+  async function isAdmin() {
+    var r = await sb.auth.getSession(), u = r.data.session && r.data.session.user;
+    if (!u) return false;
+    var a = await sb.from('admins').select('user_id').eq('user_id', u.id).maybeSingle();
+    return !!a.data;
+  }
+  function openApp() { $('login').style.display = 'none'; $('app').style.display = 'block'; buildNav(); render(); }
+  function closeApp() { $('app').style.display = 'none'; $('login').style.display = 'grid'; drawer.classList.remove('open'); }
+  $('signin').onclick = async function () {
+    $('lerr').style.display = 'none';
+    if (!sb) return lerr('The dashboard is not connected to its database yet (see README, step 5).');
+    var e = $('em').value.trim(), p = $('pw').value;
+    if (!/^\S+@\S+\.\S+$/.test(e) || p.length < 8) return lerr('Enter a valid email and a password of at least 8 characters.');
+    $('signin').disabled = true;
+    var r = await sb.auth.signInWithPassword({ email: e, password: p });
+    $('signin').disabled = false;
+    if (r.error) return lerr('Sign-in failed. Check your email and password.');
+    if (!(await isAdmin())) { await sb.auth.signOut(); return lerr('This account is not an administrator.'); }
+    $('pw').value = ''; openApp();
+  };
+  $('enter').onclick = function () { openApp(); };
+  $('out').onclick = async function (e) { e.preventDefault(); if (sb) await sb.auth.signOut(); closeApp(); };
+  if (sb) isAdmin().then(function (ok) { if (ok) openApp(); });
+
+  async function overviewLive() {
+    var c = await sb.from('profiles').select('id', { count: 'exact', head: true });
+    if (!c.error) $('view').querySelectorAll('.stat b')[0].textContent = c.count;
+    var r = await sb.from('profiles').select('full_name,created_at').order('created_at', { ascending: false }).limit(5), box = $('recent');
+    if (box && r.data && r.data.length) { box.className = ''; box.innerHTML = '<ul class="feat">' + r.data.map(function (s) { return '<li><span class="dot"></span><span><b>' + esc(s.full_name) + '</b> registered<br><small style="color:var(--muted)">' + new Date(s.created_at).toLocaleString() + '</small></span></li>'; }).join('') + '</ul>'; }
+  }
+
+  async function studentsLive() {
+    var v = $('view'), cards = v.querySelectorAll('.card');
+    cards[0].innerHTML = '<div id="stprofile"></div><div id="stlist"></div>'; cards[1].remove();
+    [].forEach.call(v.querySelectorAll('.tools input, .tools .btn'), function (el) { el.replaceWith(el.cloneNode(true)); });
+    var inp = v.querySelector('.tools input'), add = v.querySelector('.tools .btn'), t;
+    inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { load(inp.value); }, 300); });
+    add.addEventListener('click', function () {
+      var url = new URL('register.html', location.href).href;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Registration link copied. Send it to the student.'); }, function () { toast(url); });
+    });
+    async function load(q) {
+      var box = $('stlist'); box.innerHTML = '<div class="empty">Loading…</div>';
+      var qb = sb.from('profiles').select('id,full_name,email,phone,active,created_at').order('created_at', { ascending: false }).limit(50);
+      var term = (q || '').replace(/[%,()*]/g, ' ').trim();
+      if (term) qb = qb.or('full_name.ilike.%' + term + '%,email.ilike.%' + term + '%,phone.ilike.%' + term + '%');
+      var r = await qb;
+      if (r.error) { box.innerHTML = '<div class="empty">Could not load students.</div>'; return; }
+      if (!r.data.length) { box.innerHTML = '<div class="empty"><div class="big">☺</div>' + (term ? 'No student matches your search.' : 'No students have registered yet.') + '</div>'; return; }
+      box.innerHTML = '<ul class="feat">' + r.data.map(function (s) { return '<li><span class="dot" style="background:' + (s.active ? '#2e8b57' : '#b3261e') + '"></span><span><b>' + esc(s.full_name) + '</b><br><small style="color:var(--muted)">' + esc(s.email) + (s.active ? '' : ' · deactivated') + '</small></span><button data-id="' + esc(s.id) + '">View</button></li>'; }).join('') + '</ul>';
+      [].forEach.call(box.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { show(r.data.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]); }; });
+    }
+    function show(s) {
+      var p = $('stprofile');
+      p.innerHTML = '<div class="card" style="margin-top:0"><h2>' + esc(s.full_name) + '</h2><p class="sub" style="margin:0 0 8px">' + (s.active ? 'Active account' : 'Deactivated account') + '</p><p style="margin:0">Email: ' + esc(s.email) + '</p><p style="margin:0">Phone: ' + esc(s.phone || 'not given') + '</p><p style="margin:0 0 8px">Registered: ' + new Date(s.created_at).toLocaleDateString() + '</p><button class="btn ' + (s.active ? 'soft' : 'gold') + '" id="tg">' + (s.active ? 'Deactivate account' : 'Activate account') + '</button><button class="btn soft" id="cl" style="margin-top:8px">Close</button></div>';
+      p.scrollIntoView({ behavior: 'smooth' });
+      $('cl').onclick = function () { p.innerHTML = ''; };
+      $('tg').onclick = async function () {
+        if (!confirm((s.active ? 'Deactivate ' : 'Activate ') + s.full_name + '?')) return;
+        var r = await sb.rpc('set_student_active', { p_user: s.id, p_active: !s.active });
+        if (r.error) return toast('Could not update the account.');
+        toast(s.active ? 'Account deactivated.' : 'Account activated.'); p.innerHTML = ''; load(inp.value);
+      };
+    }
+    load('');
+  }
+
+  $('menu').onclick = function () { drawer.classList.add('open'); };
+  $('scrim').onclick = function () { drawer.classList.remove('open'); };
+  window.addEventListener('hashchange', function () { if ($('app').style.display === 'block') render(); });
+})();
+</script>
+</body>
+</html>

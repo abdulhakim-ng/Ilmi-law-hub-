@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Registration - ILMI & LAW HUB</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(160deg,#06291f,#0b4a38);font:16px/1.5 Georgia,serif;color:#14261f}
+.c{width:100%;max-width:400px;background:#fff;border-radius:18px;padding:26px 22px;border-top:4px solid #c8932c}
+h1{margin:0 0 4px;font-size:1.3rem;color:#0b4a38}p{margin:0 0 8px;color:#5b6b63}label{display:block;font-size:14px;margin:12px 0 4px;color:#5b6b63}
+input{width:100%;box-sizing:border-box;font:inherit;padding:12px;border:1px solid #e4dfcf;border-radius:10px;background:#faf7ef}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#0b4a38;color:#fff;font:inherit;font-weight:700;margin-top:16px}
+#m{margin-top:14px;padding:10px 12px;border-left:3px solid #c8932c;background:#f1ece0;border-radius:6px;display:none;font-size:14px}
+</style></head><body>
+<form class="c" id="f" novalidate>
+<h1>Student Registration</h1><p>ILMI & LAW HUB</p>
+<label for="n">Full name</label><input id="n" autocomplete="name" maxlength="100" required>
+<label for="p">Phone (optional)</label><input id="p" type="tel" autocomplete="tel" maxlength="20">
+<label for="e">Email address</label><input id="e" type="email" autocomplete="email" required>
+<label for="w">Password (at least 8 characters)</label><input id="w" type="password" autocomplete="new-password" required>
+<label for="w2">Confirm password</label><input id="w2" type="password" autocomplete="new-password" required>
+<button id="b" type="submit">Create account</button><div id="m" role="status"></div>
+</form>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var C = window.ILMI_CONFIG || {}, $ = function (i) { return document.getElementById(i); };
+  function say(t) { var m = $('m'); m.textContent = t; m.style.display = 'block'; }
+  $('f').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var n = $('n').value.trim(), p = $('p').value.trim(), e = $('e').value.trim(), w = $('w').value;
+    if (!window.supabase || !C.url || C.url.indexOf('YOUR-') === 0) return say('Registration is not available yet.');
+    if (n.length < 2) return say('Please enter your full name.');
+    if (p && !/^[0-9+ ()-]{6,20}$/.test(p)) return say('Please enter a valid phone number.');
+    if (!/^\S+@\S+\.\S+$/.test(e)) return say('Please enter a valid email address.');
+    if (w.length < 8) return say('Password must be at least 8 characters.');
+    if (w !== $('w2').value) return say('The two passwords do not match.');
+    $('b').disabled = true;
+    var sb = window.supabase.createClient(C.url, C.anonKey);
+    var r = await sb.auth.signUp({ email: e, password: w, options: { data: { full_name: n, phone: p } } });
+    $('b').disabled = false;
+    if (r.error) return say('Could not create the account. If you already registered, please sign in or check your email.');
+    $('f').reset(); say('Registration received. Please check your email and confirm your address to finish.');
+  });
+})();
+</script></body></html>
