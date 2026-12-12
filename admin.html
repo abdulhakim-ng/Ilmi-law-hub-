@@ -232,6 +232,11 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       if (u.error) throw u.error;
       return path;
     }
+    function pr(x) {
+      if (!isB) return NAIRA + Number(x.price).toLocaleString();
+      var a = []; if (x.read_price != null) a.push('Read ' + NAIRA + Number(x.read_price).toLocaleString()); if (x.download_price != null) a.push('Download ' + NAIRA + Number(x.download_price).toLocaleString());
+      return a.length ? a.join(' · ') : 'No price set';
+    }
     async function load(q) {
       var box = $('mlist'); box.innerHTML = '<div class="empty">Loading…</div>';
       var qb = sb.from(tbl).select('*').order('created_at', { ascending: false }).limit(100);
@@ -241,7 +246,7 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       if (r.error) { box.innerHTML = '<div class="empty">Could not load the list.</div>'; return; }
       rows = r.data;
       if (!rows.length) { box.innerHTML = '<div class="empty"><div class="big">' + (isB ? '▤' : '✎') + '</div>' + (term ? 'Nothing matches your search.' : 'No ' + noun + 's yet. Tap the add button above to add the first one.') + '</div>'; return; }
-      box.innerHTML = '<ul class="feat">' + rows.map(function (x) { return '<li><span class="dot" style="background:' + (x.available ? '#2e8b57' : '#b3261e') + '"></span><span><b>' + esc(x.title) + '</b><br><small style="color:var(--muted)">' + NAIRA + Number(x.price).toLocaleString() + (isB ? ' · ' + esc(CATS[x.category] || '') : '') + (x.available ? '' : ' · hidden') + '</small></span><button data-id="' + esc(x.id) + '">Edit</button></li>'; }).join('') + '</ul>';
+      box.innerHTML = '<ul class="feat">' + rows.map(function (x) { return '<li><span class="dot" style="background:' + (x.available ? '#2e8b57' : '#b3261e') + '"></span><span><b>' + esc(x.title) + '</b><br><small style="color:var(--muted)">' + pr(x) + (isB ? ' · ' + esc(CATS[x.category] || '') : '') + (x.available ? '' : ' · hidden') + '</small></span><button data-id="' + esc(x.id) + '">Edit</button></li>'; }).join('') + '</ul>';
       [].forEach.call(box.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { form(rows.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]); }; });
     }
     function field(id, label, html) { return '<label for="' + id + '">' + label + '</label>' + html; }
@@ -253,8 +258,12 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
           field('f_cat', 'Category', '<select id="f_cat" style="' + STY + '">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '"' + (r.category === k ? ' selected' : '') + '>' + CATS[k] + '</option>'; }).join('') + '</select>') +
           field('f_lang', 'Language', '<input id="f_lang" maxlength="40" value="' + esc(r.language) + '">') : '') +
         field('f_desc', 'Description', '<textarea id="f_desc" rows="5" maxlength="5000" style="' + STY + '">' + esc(r.description) + '</textarea>') +
-        field('f_price', 'Price (' + NAIRA + ')', '<input id="f_price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(r.price == null ? 0 : r.price) + '">') +
-        '<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input id="f_avail" type="checkbox" style="width:auto"' + (r.available === false ? '' : ' checked') + '> Available (visible on the website)</label>' +
+        (isB ? field('f_rp', 'Read online price (' + NAIRA + '), empty = not offered', '<input id="f_rp" type="number" min="0" step="1" inputmode="numeric" value="' + esc(r.read_price == null ? '' : r.read_price) + '">') +
+          field('f_rd', 'Read access lasts (days), empty = no expiry', '<input id="f_rd" type="number" min="1" max="3650" step="1" inputmode="numeric" value="' + esc(r.read_days == null ? '' : r.read_days) + '">') +
+          field('f_dp', 'Download PDF price (' + NAIRA + '), empty = not offered', '<input id="f_dp" type="number" min="0" step="1" inputmode="numeric" value="' + esc(r.download_price == null ? '' : r.download_price) + '">') +
+          '<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input id="f_dir" type="checkbox" style="width:auto"' + (r.download_includes_read ? ' checked' : '') + '> Download buyers can also read online</label>'
+          : field('f_price', 'Price (' + NAIRA + ')', '<input id="f_price" type="number" min="0" step="1" inputmode="numeric" value="' + esc(r.price == null ? 0 : r.price) + '">')) +
+        '<label style="display:flex;gap:10px;align-items:center;margin-top:14px"><input id="f_avail" type="checkbox" style="width:auto"' + (r.available === false ? '' : ' checked') + '> Published (visible to customers)</label>' +
         field('f_img', (isB ? 'Cover image' : 'Thumbnail') + ' (JPG, PNG or WebP, max 2 MB)', '<input id="f_img" type="file" accept="image/jpeg,image/png,image/webp">') +
         (r[imgCol] ? '<img src="' + esc(pub(r[imgCol])) + '" alt="" style="max-width:120px;border-radius:8px;margin-top:8px">' : '') +
         (isB ? field('f_pdf', 'Book file (PDF, max 20 MB)' + (r.file_path ? ' · a file is already uploaded' : ''), '<input id="f_pdf" type="file" accept="application/pdf">') : '') +
@@ -266,10 +275,21 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       $('mcancel').onclick = function () { $('mform').innerHTML = ''; };
       $('msave').onclick = async function () {
         $('merr').style.display = 'none';
-        var d = { title: $('f_title').value.trim(), description: $('f_desc').value.trim() || null, price: Number($('f_price').value), available: $('f_avail').checked };
-        if (isB) { d.author = $('f_author').value.trim() || null; d.category = $('f_cat').value; d.language = $('f_lang').value.trim() || null; }
+        var d = { title: $('f_title').value.trim(), description: $('f_desc').value.trim() || null, price: isB ? 0 : Number($('f_price').value), available: $('f_avail').checked };
+        if (isB) {
+          d.author = $('f_author').value.trim() || null; d.category = $('f_cat').value; d.language = $('f_lang').value.trim() || null;
+          var rp = $('f_rp').value.trim(), dp = $('f_dp').value.trim(), rd = $('f_rd').value.trim();
+          d.read_price = rp === '' ? null : Number(rp); d.download_price = dp === '' ? null : Number(dp); d.read_days = rd === '' ? null : Number(rd);
+          d.download_includes_read = $('f_dir').checked;
+          d.price = d.download_price != null ? d.download_price : (d.read_price != null ? d.read_price : 0);
+        }
         if (d.title.length < 2 || d.title.length > 200) return err('Please enter a title (2 to 200 characters).');
         if (!isFinite(d.price) || d.price < 0 || d.price > 99999999) return err('Please enter a valid price (0 or more).');
+        if (isB) {
+          if ([d.read_price, d.download_price].some(function (x) { return x != null && (!isFinite(x) || x < 0 || x > 99999999); })) return err('Please enter valid prices (0 or more).');
+          if (d.available && d.read_price == null && d.download_price == null) return err('Set at least one price (Read online or Download) before publishing.');
+          if (d.read_days != null && (!Number.isInteger(d.read_days) || d.read_days < 1 || d.read_days > 3650)) return err('Read access days must be a whole number from 1 to 3650.');
+        }
         var img = $('f_img').files[0], pdf = isB ? $('f_pdf').files[0] : null;
         if (img && (['image/jpeg', 'image/png', 'image/webp'].indexOf(img.type) < 0 || img.size > 2097152)) return err('The image must be JPG, PNG or WebP, up to 2 MB.');
         if (pdf && (pdf.type !== 'application/pdf' || pdf.size > 20971520)) return err('The book file must be a PDF of up to 20 MB.');

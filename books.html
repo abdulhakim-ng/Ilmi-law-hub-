@@ -19,6 +19,7 @@ main{max-width:960px;margin:0 auto;padding:16px}h1{font-size:1.5rem;margin:8px 0
 @media(prefers-color-scheme:dark){.pr{color:#e6c26a}}
 .bd a{margin-top:auto;display:block;text-align:center;padding:11px;border-radius:10px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700}
 .empty{padding:24px;text-align:center;color:var(--muted)}
+.bd a+a{margin-top:6px;background:var(--gold);color:#201505}.bd .ex{font-size:13px;color:var(--muted)}
 </style></head><body>
 <header><b>ILMI & LAW HUB</b><small>Knowledge. Shari’a. Law. Excellence.</small></header>
 <main>
@@ -39,6 +40,17 @@ main{max-width:960px;margin:0 auto;padding:16px}h1{font-size:1.5rem;margin:8px 0
   if (!window.supabase || !C.url) { $('books').innerHTML = '<div class="empty">The catalogue is not available right now.</div>'; $('courses').innerHTML = ''; return; }
   var sb = window.supabase.createClient(C.url, C.anonKey);
   function img(p, t) { return p ? '<img src="' + esc(sb.storage.from('covers').getPublicUrl(p).data.publicUrl) + '" alt="' + esc(t) + '" loading="lazy">' : esc(t); }
+  function wa(t) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t); }
+  function bookCard(x) {
+    var d = x.description ? esc(x.description.length > 140 ? x.description.slice(0, 140) + '\u2026' : x.description) : '', btn = '';
+    if (x.read_price != null) btn += '<small class="pr">Read online: ' + NAIRA + Number(x.read_price).toLocaleString() + '</small>' + (x.read_days ? '<span class="ex">Access lasts ' + Number(x.read_days) + ' days</span>' : '') +
+      '<a href="' + wa('Assalamu alaikum, ina son in saya "' + x.title + '" - Read online (' + NAIRA + Number(x.read_price).toLocaleString() + ').') + '" target="_blank" rel="noopener noreferrer">Read online</a>';
+    if (x.download_price != null) btn += '<small class="pr">Download PDF: ' + NAIRA + Number(x.download_price).toLocaleString() + '</small>' +
+      '<a href="' + wa('Assalamu alaikum, ina son in saya "' + x.title + '" - Download PDF (' + NAIRA + Number(x.download_price).toLocaleString() + ').') + '" target="_blank" rel="noopener noreferrer">Download PDF</a>';
+    if (!btn) btn = '<span class="ex">Price coming soon</span>';
+    return '<article class="card"><div class="cv">' + img(x.cover_path, x.title) + '</div><div class="bd"><h3>' + esc(x.title) + '</h3>' +
+      (x.author ? '<small>' + esc(x.author) + '</small>' : '') + (CATS[x.category] ? '<small>' + CATS[x.category] + '</small>' : '') + (d ? '<p>' + d + '</p>' : '') + btn + '</div></article>';
+  }
   function card(x, cover, kind) {
     var msg = encodeURIComponent('Assalamu alaikum, ina son in saya ' + kind + ' "' + x.title + '" (' + NAIRA + Number(x.price).toLocaleString() + ').');
     var d = x.description ? esc(x.description.length > 140 ? x.description.slice(0, 140) + '\u2026' : x.description) : '';
@@ -48,12 +60,12 @@ main{max-width:960px;margin:0 auto;padding:16px}h1{font-size:1.5rem;margin:8px 0
   }
   function draw() {
     var l = all.filter(function (b) { return cat === 'all' || b.category === cat; });
-    $('books').innerHTML = l.length ? l.map(function (b) { return card(b, b.cover_path, 'book'); }).join('') : '<div class="empty">No books here yet.</div>';
+    $('books').innerHTML = l.length ? l.map(bookCard).join('') : '<div class="empty">No books here yet.</div>';
     [].forEach.call($('chips').querySelectorAll('button'), function (b) { b.className = b.getAttribute('data-c') === cat ? 'on' : ''; });
   }
   $('chips').innerHTML = '<button data-c="all">All</button>' + Object.keys(CATS).map(function (k) { return '<button data-c="' + k + '">' + CATS[k] + '</button>'; }).join('');
   [].forEach.call($('chips').querySelectorAll('button'), function (b) { b.onclick = function () { cat = b.getAttribute('data-c'); draw(); }; });
-  sb.from('books').select('id,title,author,category,description,price,cover_path').eq('available', true).order('created_at', { ascending: false }).then(function (r) {
+  sb.from('books').select('id,title,author,category,description,read_price,download_price,read_days,cover_path').eq('available', true).order('created_at', { ascending: false }).then(function (r) {
     if (r.error) { $('books').innerHTML = '<div class="empty">Could not load the books. Please try again later.</div>'; return; }
     all = r.data || []; draw();
   });
