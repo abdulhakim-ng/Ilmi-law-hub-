@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Books and Courses - ILMI & LAW HUB</title>
+<style>
+:root{--bg:#faf7ef;--card:#fff;--ink:#14261f;--muted:#5b6b63;--line:#e4dfcf;--brand:#0b4a38;--dark:#06291f;--gold:#c8932c}
+@media(prefers-color-scheme:dark){:root{--bg:#08170f;--card:#0f2a20;--ink:#eef3ee;--muted:#9db3a7;--line:#1e4333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,'Times New Roman',serif}
+header{background:var(--dark);color:#fff;padding:14px 16px;border-bottom:3px solid var(--gold)}header b{font-size:1.15rem}header small{display:block;color:#b9cfc4}
+main{max-width:960px;margin:0 auto;padding:16px}h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.25rem;margin:26px 0 8px;color:var(--brand)}
+@media(prefers-color-scheme:dark){h2{color:#e6c26a}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{font:inherit;padding:8px 14px;border-radius:999px;border:1.5px solid var(--gold);background:transparent;color:var(--ink);cursor:pointer}
+.chips button.on{background:var(--gold);color:#201505;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.cv{aspect-ratio:3/4;background:linear-gradient(160deg,var(--dark),var(--brand));color:#e6c26a;display:grid;place-items:center;text-align:center;padding:12px;font-weight:700;font-size:1.1rem}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bd{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}.bd h3{margin:0;font-size:1.05rem}.bd small{color:var(--muted)}
+.bd p{margin:4px 0;color:var(--muted);font-size:14px}.pr{font-weight:700;color:var(--brand)}
+@media(prefers-color-scheme:dark){.pr{color:#e6c26a}}
+.bd a{margin-top:auto;display:block;text-align:center;padding:11px;border-radius:10px;background:var(--brand);color:#fff;text-decoration:none;font-weight:700}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+</style></head><body>
+<header><b>ILMI & LAW HUB</b><small>Knowledge. Shari’a. Law. Excellence.</small></header>
+<main>
+<h1>Books</h1>
+<div class="chips" id="chips"></div>
+<div class="grid" id="books"><div class="empty">Loading…</div></div>
+<h2>Courses</h2>
+<div class="grid" id="courses"><div class="empty">Loading…</div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var WA = '2348148761209', NAIRA = '\u20A6', C = window.ILMI_CONFIG || {};
+  var CATS = { 'shariah': 'Islamic Shari\u2019a', 'common-law': 'Common Law', 'islamic-studies': 'Islamic Studies' };
+  var $ = function (i) { return document.getElementById(i); }, all = [], cat = 'all';
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  if (!window.supabase || !C.url) { $('books').innerHTML = '<div class="empty">The catalogue is not available right now.</div>'; $('courses').innerHTML = ''; return; }
+  var sb = window.supabase.createClient(C.url, C.anonKey);
+  function img(p, t) { return p ? '<img src="' + esc(sb.storage.from('covers').getPublicUrl(p).data.publicUrl) + '" alt="' + esc(t) + '" loading="lazy">' : esc(t); }
+  function card(x, cover, kind) {
+    var msg = encodeURIComponent('Assalamu alaikum, ina son in saya ' + kind + ' "' + x.title + '" (' + NAIRA + Number(x.price).toLocaleString() + ').');
+    var d = x.description ? esc(x.description.length > 140 ? x.description.slice(0, 140) + '\u2026' : x.description) : '';
+    return '<article class="card"><div class="cv">' + img(cover, x.title) + '</div><div class="bd"><h3>' + esc(x.title) + '</h3>' +
+      (x.author ? '<small>' + esc(x.author) + '</small>' : '') + (CATS[x.category] ? '<small>' + CATS[x.category] + '</small>' : '') + (d ? '<p>' + d + '</p>' : '') +
+      '<span class="pr">' + NAIRA + Number(x.price).toLocaleString() + '</span><a href="https://wa.me/' + WA + '?text=' + msg + '" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a></div></article>';
+  }
+  function draw() {
+    var l = all.filter(function (b) { return cat === 'all' || b.category === cat; });
+    $('books').innerHTML = l.length ? l.map(function (b) { return card(b, b.cover_path, 'book'); }).join('') : '<div class="empty">No books here yet.</div>';
+    [].forEach.call($('chips').querySelectorAll('button'), function (b) { b.className = b.getAttribute('data-c') === cat ? 'on' : ''; });
+  }
+  $('chips').innerHTML = '<button data-c="all">All</button>' + Object.keys(CATS).map(function (k) { return '<button data-c="' + k + '">' + CATS[k] + '</button>'; }).join('');
+  [].forEach.call($('chips').querySelectorAll('button'), function (b) { b.onclick = function () { cat = b.getAttribute('data-c'); draw(); }; });
+  sb.from('books').select('id,title,author,category,description,price,cover_path').eq('available', true).order('created_at', { ascending: false }).then(function (r) {
+    if (r.error) { $('books').innerHTML = '<div class="empty">Could not load the books. Please try again later.</div>'; return; }
+    all = r.data || []; draw();
+  });
+  sb.from('courses').select('id,title,description,price,thumbnail_path').eq('available', true).order('created_at', { ascending: false }).then(function (r) {
+    if (r.error) { $('courses').innerHTML = '<div class="empty">Could not load the courses. Please try again later.</div>'; return; }
+    var l = r.data || [];
+    $('courses').innerHTML = l.length ? l.map(function (c) { return card(c, c.thumbnail_path, 'course'); }).join('') : '<div class="empty">Courses are coming soon.</div>';
+  });
+})();
+</script></body></html>
