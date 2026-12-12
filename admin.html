@@ -151,7 +151,7 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       '<div class="stats">' + cards.map(function (c) { return '<div class="stat"><b>—</b><span>' + c[0] + '</span></div>'; }).join('') + '</div>' +
       '<div class="card"><h2>Recent activities</h2><div class="empty" id="recent"><div class="big">🕊</div>No activity yet.<br>New registrations, orders and enrollments will be listed here.</div></div>' +
       '<div class="card"><h2>Build progress</h2><ul class="feat">' +
-      [['Phase 1', 'Interface and navigation', 'Ready'], ['Phase 2', 'Secure login and students', 'Ready'], ['Phase 3', 'Books and courses', 'Ready'], ['Phase 4', 'Orders and payment status', 'Next'], ['Phase 5', 'Content, settings and reports', 'Planned']]
+      [['Phase 1', 'Interface and navigation', 'Ready'], ['Phase 2', 'Secure login and students', 'Ready'], ['Phase 3', 'Books and courses', 'Ready'], ['Phase 4', 'Orders and payment status', 'Ready'], ['Phase 5', 'Content, settings and reports', 'Next']]
         .map(function (p) { return '<li><span class="dot"></span><span><b>' + p[0] + '</b> · ' + p[1] + '</span><span class="phase" style="margin-left:auto">' + p[2] + '</span></li>'; }).join('') + '</ul></div>';
   }
 
@@ -172,7 +172,7 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       el.addEventListener('focus', function () { if (el.tagName === 'INPUT') soon(s.ph, el.getAttribute('data-soon')); });
     });
     mark(s.id); drawer.classList.remove('open'); scrollTo(0, 0);
-    if (sb) { if (s.id === 'students') studentsLive(); else if (s.id === 'overview') overviewLive(); else if (s.id === 'books' || s.id === 'courses') manageLive(s.id); }
+    if (sb) { if (s.id === 'students') studentsLive(); else if (s.id === 'overview') overviewLive(); else if (s.id === 'books' || s.id === 'courses') manageLive(s.id); else if (s.id === 'orders') ordersLive(); }
   }
 
   var CFG = window.ILMI_CONFIG || {}, sb = null;
@@ -208,6 +208,7 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
     if (!c.error) $('view').querySelectorAll('.stat b')[0].textContent = c.count;
     var cb = await sb.from('books').select('id', { count: 'exact', head: true }); if (!cb.error) $('view').querySelectorAll('.stat b')[1].textContent = cb.count;
     var cc = await sb.from('courses').select('id', { count: 'exact', head: true }); if (!cc.error) $('view').querySelectorAll('.stat b')[2].textContent = cc.count;
+    var ce = await sb.from('enrollments').select('id', { count: 'exact', head: true }).eq('status', 'active'); if (!ce.error) $('view').querySelectorAll('.stat b')[3].textContent = ce.count;
     var r = await sb.from('profiles').select('full_name,created_at').order('created_at', { ascending: false }).limit(5), box = $('recent');
     if (box && r.data && r.data.length) { box.className = ''; box.innerHTML = '<ul class="feat">' + r.data.map(function (s) { return '<li><span class="dot"></span><span><b>' + esc(s.full_name) + '</b> registered<br><small style="color:var(--muted)">' + new Date(s.created_at).toLocaleString() + '</small></span></li>'; }).join('') + '</ul>'; }
   }
@@ -298,6 +299,94 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
     load('');
   }
 
+  var OST = { pending: '#c8932c', paid: '#2e8b57', cancelled: '#8a8a8a', refunded: '#b3261e' };
+  var SEL = 'width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)';
+  async function ordersLive() {
+    var v = $('view'), cards = v.querySelectorAll('.card'), rows = [], flt = 'all';
+    cards[0].innerHTML = '<div class="tools" style="margin-bottom:12px"><input id="oq" type="search" placeholder="Search orders" aria-label="Search orders"><button class="btn" id="onew">+ New order</button></div><div class="tools" id="ofl" style="margin-bottom:12px"></div><div id="oform"></div><div id="olist"></div>';
+    cards[1].remove();
+    $('ofl').innerHTML = ['all', 'pending', 'paid', 'cancelled', 'refunded'].map(function (k) { return '<button class="btn soft" data-f="' + k + '" style="width:auto;margin:0;padding:8px 14px;font-size:14px">' + k.charAt(0).toUpperCase() + k.slice(1) + '</button>'; }).join('');
+    [].forEach.call($('ofl').querySelectorAll('button'), function (b) { b.onclick = function () { flt = b.getAttribute('data-f'); draw(); }; });
+    $('oq').addEventListener('input', draw);
+    $('onew').onclick = newOrder;
+    function money(n) { return NAIRA + Number(n).toLocaleString(); }
+    async function load() {
+      $('olist').innerHTML = '<div class="empty">Loading…</div>';
+      var r = await sb.from('orders').select('id,student_id,student_name,item_type,item_title,amount,status,payment_method,reference,note,created_at,paid_at').order('created_at', { ascending: false }).limit(200);
+      if (r.error) { $('olist').innerHTML = '<div class="empty">Could not load orders.</div>'; return; }
+      rows = r.data; draw();
+    }
+    function draw() {
+      [].forEach.call($('ofl').querySelectorAll('button'), function (b) { b.style.background = b.getAttribute('data-f') === flt ? 'var(--gold)' : 'transparent'; });
+      var q = $('oq').value.trim().toLowerCase();
+      var list = rows.filter(function (o) { return (flt === 'all' || o.status === flt) && (!q || (o.student_name + ' ' + o.item_title + ' ' + (o.reference || '')).toLowerCase().indexOf(q) > -1); });
+      var box = $('olist');
+      if (!list.length) { box.innerHTML = '<div class="empty"><div class="big">₦</div>' + (rows.length ? 'No order matches.' : 'No orders yet. Tap “+ New order” when a student buys something.') + '</div>'; return; }
+      box.innerHTML = '<ul class="feat">' + list.map(function (o) { return '<li><span class="dot" style="background:' + OST[o.status] + '"></span><span><b>' + esc(o.item_title) + '</b><br><small style="color:var(--muted)">' + esc(o.student_name) + ' · ' + money(o.amount) + ' · ' + o.status + '</small></span><button data-id="' + esc(o.id) + '">View</button></li>'; }).join('') + '</ul>';
+      [].forEach.call(box.querySelectorAll('button[data-id]'), function (b) { b.onclick = function () { detail(rows.filter(function (x) { return x.id === b.getAttribute('data-id'); })[0]); }; });
+    }
+    async function run(o, status, method, ref, okMsg) {
+      var r = await sb.rpc('set_order_status', { p_order: o.id, p_status: status, p_method: method || null, p_ref: ref || null });
+      if (r.error) { toast('Could not update the order.'); return; }
+      toast(okMsg); $('oform').innerHTML = ''; load();
+    }
+    async function detail(o) {
+      var h = '<div class="card" style="margin-top:0"><h2>' + esc(o.item_title) + '</h2><p class="sub" style="margin:0 0 8px">' + o.status.toUpperCase() + '</p>' +
+        '<p style="margin:0">Student: ' + esc(o.student_name) + '</p><p style="margin:0">Type: ' + o.item_type + '</p><p style="margin:0">Amount: ' + money(o.amount) + '</p>' +
+        '<p style="margin:0">Created: ' + new Date(o.created_at).toLocaleString() + '</p>' +
+        (o.paid_at ? '<p style="margin:0">Paid: ' + new Date(o.paid_at).toLocaleString() + ' (' + esc(o.payment_method) + ')</p>' : '') +
+        (o.reference ? '<p style="margin:0">Reference: ' + esc(o.reference) + '</p>' : '') + (o.note ? '<p style="margin:0">Note: ' + esc(o.note) + '</p>' : '') +
+        '<div id="otx"></div>' +
+        (o.status === 'pending' ? '<div id="opay" style="display:none"><label for="om">Payment method</label><select id="om" style="' + SEL + '"><option value="transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="other">Other</option></select><label for="orf">Reference (optional)</label><input id="orf" maxlength="100"><button class="btn gold" id="opc">Confirm payment received</button></div><button class="btn" id="opm">Mark as paid</button><button class="btn soft" id="oca" style="margin-top:8px;border-color:#b3261e">Cancel order</button>' : '') +
+        (o.status === 'paid' ? '<button class="btn soft" id="orf2" style="margin-top:8px;border-color:#b3261e">Refund order</button>' : '') +
+        '<button class="btn soft" id="ocl" style="margin-top:8px">Close</button></div>';
+      $('oform').innerHTML = h; $('oform').scrollIntoView({ behavior: 'smooth' });
+      $('ocl').onclick = function () { $('oform').innerHTML = ''; };
+      if ($('opm')) $('opm').onclick = function () { $('opay').style.display = 'block'; $('opm').style.display = 'none'; };
+      if ($('opc')) $('opc').onclick = function () { run(o, 'paid', $('om').value, $('orf').value, 'Payment recorded.'); };
+      if ($('oca')) $('oca').onclick = function () { if (confirm('Cancel this order?')) run(o, 'cancelled', null, null, 'Order cancelled.'); };
+      if ($('orf2')) $('orf2').onclick = function () { if (confirm('Refund this order? The student loses the course enrollment, if any.')) run(o, 'refunded', null, null, 'Order refunded.'); };
+      var tx = await sb.from('transactions').select('kind,amount,method,reference,created_at').eq('order_id', o.id).order('created_at', { ascending: true });
+      if (tx.data && tx.data.length && $('otx')) $('otx').innerHTML = '<p style="margin:10px 0 2px"><b>Transactions</b></p>' + tx.data.map(function (x) { return '<p style="margin:0" class="txr">' + x.kind + ' · ' + money(x.amount) + ' · ' + esc(x.method || '') + (x.reference ? ' · ' + esc(x.reference) : '') + '</p>'; }).join('');
+    }
+    async function newOrder() {
+      $('oform').innerHTML = '<div class="card" style="margin-top:0"><div class="empty">Loading…</div></div>';
+      var sr = await sb.from('profiles').select('id,full_name,email').eq('active', true).order('full_name', { ascending: true }).limit(300);
+      var br = await sb.from('books').select('id,title,price').order('title', { ascending: true });
+      var cr = await sb.from('courses').select('id,title,price').order('title', { ascending: true });
+      var S = sr.data || [], I = { book: br.data || [], course: cr.data || [] };
+      if (!S.length) { $('oform').innerHTML = '<div class="card" style="margin-top:0"><div class="empty">No active students yet. A student must register first.</div><button class="btn soft" id="ox">Close</button></div>'; $('ox').onclick = function () { $('oform').innerHTML = ''; }; return; }
+      $('oform').innerHTML = '<div class="card" style="margin-top:0"><h2>New order</h2>' +
+        '<label for="ns">Student</label><select id="ns" style="' + SEL + '">' + S.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.full_name) + ' (' + esc(s.email) + ')</option>'; }).join('') + '</select>' +
+        '<label for="nt">What did they buy?</label><select id="nt" style="' + SEL + '"><option value="book">Book</option><option value="course">Course</option></select>' +
+        '<label for="ni">Item</label><select id="ni" style="' + SEL + '"></select>' +
+        '<label for="na">Amount (' + NAIRA + ')</label><input id="na" type="number" min="0" step="1" inputmode="numeric" value="0">' +
+        '<label for="nn">Note (optional)</label><input id="nn" maxlength="500">' +
+        '<p class="note" id="nerr" style="display:none;border-left-color:#b3261e"></p>' +
+        '<button class="btn" id="nsave">Create order</button><button class="btn soft" id="ncl" style="margin-top:8px">Cancel</button></div>';
+      function items() {
+        var l = I[$('nt').value];
+        $('ni').innerHTML = l.length ? l.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.title) + '</option>'; }).join('') : '<option value="">None added yet</option>';
+        price();
+      }
+      function price() { var l = I[$('nt').value].filter(function (x) { return x.id === $('ni').value; })[0]; $('na').value = l ? l.price : 0; }
+      $('nt').onchange = items; $('ni').onchange = price; items();
+      $('ncl').onclick = function () { $('oform').innerHTML = ''; };
+      $('nsave').onclick = async function () {
+        var e = $('nerr'); e.style.display = 'none';
+        var amt = Number($('na').value);
+        if (!$('ni').value) { e.textContent = 'Please choose an item (add one in Books or Courses first).'; e.style.display = 'block'; return; }
+        if (!isFinite(amt) || amt < 0 || amt > 99999999) { e.textContent = 'Please enter a valid amount.'; e.style.display = 'block'; return; }
+        $('nsave').disabled = true;
+        var r = await sb.rpc('create_order', { p_student: $('ns').value, p_type: $('nt').value, p_item: $('ni').value, p_amount: amt, p_note: $('nn').value });
+        $('nsave').disabled = false;
+        if (r.error) { e.textContent = 'Could not create the order.'; e.style.display = 'block'; return; }
+        toast('Order created.'); $('oform').innerHTML = ''; load();
+      };
+    }
+    load();
+  }
+
   async function studentsLive() {
     var v = $('view'), cards = v.querySelectorAll('.card');
     cards[0].innerHTML = '<div id="stprofile"></div><div id="stlist"></div>'; cards[1].remove();
@@ -323,6 +412,12 @@ nav.side hr{border:0;border-top:1px solid rgba(255,255,255,.15);margin:10px 0}
       var p = $('stprofile');
       p.innerHTML = '<div class="card" style="margin-top:0"><h2>' + esc(s.full_name) + '</h2><p class="sub" style="margin:0 0 8px">' + (s.active ? 'Active account' : 'Deactivated account') + '</p><p style="margin:0">Email: ' + esc(s.email) + '</p><p style="margin:0">Phone: ' + esc(s.phone || 'not given') + '</p><p style="margin:0 0 8px">Registered: ' + new Date(s.created_at).toLocaleDateString() + '</p><button class="btn ' + (s.active ? 'soft' : 'gold') + '" id="tg">' + (s.active ? 'Deactivate account' : 'Activate account') + '</button><button class="btn soft" id="cl" style="margin-top:8px">Close</button></div>';
       p.scrollIntoView({ behavior: 'smooth' });
+      sb.from('enrollments').select('status,courses(title)').eq('student_id', s.id).then(function (r) {
+        if (!r.data || !r.data.length) return;
+        var d = document.createElement('div'), c = p.querySelector('.card');
+        d.innerHTML = '<p style="margin:6px 0 2px"><b>Courses</b></p>' + r.data.map(function (e) { return '<p style="margin:0">' + esc((e.courses && e.courses.title) || 'Course') + (e.status === 'active' ? '' : ' (cancelled)') + '</p>'; }).join('');
+        if (c && $('tg')) c.insertBefore(d, $('tg'));
+      });
       $('cl').onclick = function () { p.innerHTML = ''; };
       $('tg').onclick = async function () {
         if (!confirm((s.active ? 'Deactivate ' : 'Activate ') + s.full_name + '?')) return;
